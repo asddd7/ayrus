@@ -1,4 +1,18 @@
 const { GoogleGenAI } = require('@google/genai');
+function getTodayWIBInfo() {
+  const now = new Date();
+  const dateStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now); // format YYYY-MM-DD
+  const dayName = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    weekday: 'long',
+  }).format(now);
+  return `${dayName}, ${dateStr} (WIB)`;
+}
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -20,13 +34,15 @@ Perintah MyDaily yang boleh kamu jalankan otomatis:
 - TODO TAMBAH <judul>
 - TODO UBAH <id> <judul baru>
 - TODO SELESAI <id>
-- TASK TAMBAH <judul>
+- TASK TAMBAH [YYYY-MM-DD] <judul>
 - TASK UBAH <id> <judul baru>
 - TASK SELESAI <id>
 - MONEY RINGKASAN [YYYY-MM]
 - MONEY RIWAYAT [YYYY-MM]
 - MONEY TAMBAH <income|expense> <cash|online> <nominal angka polos> <kategori> | <catatan opsional>
 - BANTUAN
+
+- Jika user menyebut deadline (besok, lusa, nama hari, atau tanggal), hitung berdasarkan tanggal hari ini lalu pakai format YYYY-MM-DD. Jika tidak menyebut tanggal, kosongkan tanggalnya (tenggat otomatis hari ini).
 
 Aturan keuangan:
 - Konversi singkatan nominal Indonesia ke angka polos (contoh: 25rb -> 25000, 1.5jt -> 1500000).
@@ -67,6 +83,7 @@ function parseJsonReply(rawText) {
 }
 
 async function analyzeMessageWithAI(sender, userText) {
+  const dynamicPrompt = `${SYSTEM_PROMPT}\n\nHari ini: ${getTodayWIBInfo()}.`;
   if (!process.env.GEMINI_API_KEY) {
     return {
       type: 'chat',
@@ -85,7 +102,7 @@ async function analyzeMessageWithAI(sender, userText) {
     model,
     contents,
     config: {
-      systemInstruction: SYSTEM_PROMPT,
+      systemInstruction: dynamicPrompt,
       temperature: 0.5,
       responseMimeType: 'application/json',
     },
