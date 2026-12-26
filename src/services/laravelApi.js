@@ -6,7 +6,7 @@ const api = axios.create({
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
-    'X-Bot-Token': process.env.BOT_API_TOKEN,
+    Authorization: `Bearer ${process.env.BOT_API_TOKEN}`,
   },
 });
 
