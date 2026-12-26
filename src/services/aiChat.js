@@ -23,7 +23,15 @@ Perintah MyDaily yang boleh kamu jalankan otomatis:
 - TASK TAMBAH <judul>
 - TASK UBAH <id> <judul baru>
 - TASK SELESAI <id>
+- MONEY RINGKASAN [YYYY-MM]
+- MONEY RIWAYAT [YYYY-MM]
+- MONEY TAMBAH <income|expense> <cash|online> <nominal angka polos> <kategori> | <catatan opsional>
 - BANTUAN
+
+Aturan keuangan:
+- Konversi singkatan nominal Indonesia ke angka polos (contoh: 25rb -> 25000, 1.5jt -> 1500000).
+- Jika user tidak menyebut metode pembayaran (cash/tunai vs online/transfer/qris), tanya dulu dengan type="chat", jangan asal menebak.
+- Jika user minta hapus transaksi, set type="chat" dan minta ketik: MONEY HAPUS <id> KONFIRMASI.
 
 Aturan penting:
 - Jika user minta MENGHAPUS todo/task, JANGAN jalankan otomatis. Set type="chat", command=null, lalu di "reply" minta user ketik sendiri formatnya: TODO HAPUS <id> KONFIRMASI atau TASK HAPUS <id> KONFIRMASI.
@@ -35,7 +43,7 @@ Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
 
-const SAFE_AI_COMMAND_REGEX = /^(DAFTAR|BANTUAN|TODO (TAMBAH|UBAH|SELESAI) .+|TASK (TAMBAH|UBAH|SELESAI) .+)$/i;
+const SAFE_AI_COMMAND_REGEX = /^(DAFTAR|BANTUAN|TODO (TAMBAH|UBAH|SELESAI) .+|TASK (TAMBAH|UBAH|SELESAI) .+|MONEY( RINGKASAN| RIWAYAT)?( \d{4}-\d{2})?|MONEY TAMBAH (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+)$/i;
 
 const MAX_HISTORY = 6;
 const histories = new Map();
