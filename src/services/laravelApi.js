@@ -15,14 +15,16 @@ async function pingLaravel() {
   return data;
 }
 
-async function cekData(phone, keyword) {
-  const { data } = await api.get('/cek', {
-    params: { phone, q: keyword },
+async function sendMessageToLaravel({ messageId, sender, body }) {
+  const { data } = await api.post('/message', {
+    message_id: messageId,
+    sender,
+    body,
   });
   return data;
 }
 
 module.exports = {
   pingLaravel,
-  cekData,
+  sendMessageToLaravel,
 };

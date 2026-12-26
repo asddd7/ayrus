@@ -1,4 +1,4 @@
-const { pingLaravel, cekData } = require('../services/laravelApi');
+const { pingLaravel, sendMessageToLaravel } = require('../services/laravelApi');
 
 function extractText(msg) {
   return (
@@ -6,6 +6,12 @@ function extractText(msg) {
     msg.message?.extendedTextMessage?.text ||
     ''
   ).trim();
+}
+
+function normalizeSender(jid) {
+  return jid.endsWith('@s.whatsapp.net')
+    ? jid.replace('@s.whatsapp.net', '')
+    : jid;
 }
 
 async function handleIncomingMessage(sock, msg) {
@@ -17,38 +23,29 @@ async function handleIncomingMessage(sock, msg) {
   const text = extractText(msg);
   if (!text) return;
 
-  const phone = jid.replace('@s.whatsapp.net', '');
-  const lower = text.toLowerCase();
+  const sender = normalizeSender(jid);
+  const messageId = msg.key.id || `${sender}-${Date.now()}`;
 
   try {
-    if (lower === 'ping') {
+    if (text.toLowerCase() === 'ping') {
       const res = await pingLaravel();
       await sock.sendMessage(jid, {
-        text: res.message || 'Koneksi ke Laravel berhasil!',
+        text: res.message || 'Bot API aktif.',
       });
       return;
     }
 
-    if (lower.startsWith('cek ')) {
-      const keyword = text.slice(4).trim();
-      const res = await cekData(phone, keyword);
-      await sock.sendMessage(jid, {
-        text: res.reply || 'Data tidak ditemukan.',
-      });
-      return;
-    }
-
-    await sock.sendMessage(jid, {
-      text: [
-        'Halo! Bot aktif dan siap digunakan.',
-        '',
-        'Perintah yang tersedia:',
-        '• *ping* — cek koneksi ke aplikasi Laravel',
-        '• *cek <kode>* — contoh: cek INV-001',
-      ].join('\n'),
+    const res = await sendMessageToLaravel({
+      messageId,
+      sender,
+      body: text,
     });
+
+    if (res?.reply) {
+      await sock.sendMessage(jid, { text: res.reply });
+    }
   } catch (err) {
-    console.error(`[ERROR] ${phone}:`, err.response?.data || err.message);
+    console.error(`[ERROR] ${sender}:`, err.response?.data || err.message);
     await sock.sendMessage(jid, {
       text: 'Maaf, sedang ada kendala saat menghubungi server aplikasi.',
     });
