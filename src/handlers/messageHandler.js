@@ -1,4 +1,4 @@
-const { pingLaravel, sendMessageToLaravel } = require('../services/laravelApi');
+const { sendInboundToWorker } = require('../services/laravelApi');
 
 function extractText(msg) {
   return (
@@ -27,27 +27,17 @@ async function handleIncomingMessage(sock, msg) {
   const messageId = msg.key.id || `${sender}-${Date.now()}`;
 
   try {
-    if (text.toLowerCase() === 'ping') {
-      const res = await pingLaravel();
-      await sock.sendMessage(jid, {
-        text: res.message || 'Bot API aktif.',
-      });
-      return;
-    }
-
-    const res = await sendMessageToLaravel({
+    await sendInboundToWorker({
       messageId,
       sender,
-      body: text,
+      jid,
+      text,
     });
-
-    if (res?.reply) {
-      await sock.sendMessage(jid, { text: res.reply });
-    }
+    console.log(`[QUEUED] ${sender}: ${text}`);
   } catch (err) {
     console.error(`[ERROR] ${sender}:`, err.response?.data || err.message);
     await sock.sendMessage(jid, {
-      text: 'Maaf, sedang ada kendala saat menghubungi server aplikasi.',
+      text: 'Maaf, sedang ada kendala saat mengirim pesan ke server antrean.',
     });
   }
 }

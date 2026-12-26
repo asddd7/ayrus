@@ -1,7 +1,9 @@
 const axios = require('axios');
 
-const api = axios.create({
-  baseURL: process.env.LARAVEL_API_URL,
+const workerBaseUrl = process.env.WORKER_API_URL;
+
+const workerApi = axios.create({
+  baseURL: workerBaseUrl,
   timeout: 15000,
   headers: {
     Accept: 'application/json',
@@ -10,21 +12,30 @@ const api = axios.create({
   },
 });
 
-async function pingLaravel() {
-  const { data } = await api.get('/ping');
+async function sendInboundToWorker({ messageId, sender, jid, text }) {
+  const { data } = await workerApi.post('/whatsapp/inbound', {
+    message_id: messageId,
+    sender,
+    jid,
+    text,
+  });
   return data;
 }
 
-async function sendMessageToLaravel({ messageId, sender, body }) {
-  const { data } = await api.post('/message', {
+async function fetchOutboxFromWorker() {
+  const { data } = await workerApi.get('/whatsapp/outbox');
+  return data?.items || [];
+}
+
+async function ackOutboxMessage(messageId) {
+  const { data } = await workerApi.post('/whatsapp/outbox/ack', {
     message_id: messageId,
-    sender,
-    body,
   });
   return data;
 }
 
 module.exports = {
-  pingLaravel,
-  sendMessageToLaravel,
+  sendInboundToWorker,
+  fetchOutboxFromWorker,
+  ackOutboxMessage,
 };

@@ -7,6 +7,39 @@ const {
 const pino = require('pino');
 const qrcode = require('qrcode-terminal');
 const { handleIncomingMessage } = require('./handlers/messageHandler');
+const { fetchOutboxFromWorker, ackOutboxMessage } = require('./services/laravelApi');
+
+let outboxTimer = null;
+let isPolling = false;
+
+function startOutboxPolling(sock) {
+  stopOutboxPolling();
+
+  outboxTimer = setInterval(async () => {
+    if (isPolling) return;
+    isPolling = true;
+    try {
+      const items = await fetchOutboxFromWorker();
+      for (const item of items) {
+        if (!item.jid || !item.reply_text) continue;
+        await sock.sendMessage(item.jid, { text: item.reply_text });
+        await ackOutboxMessage(item.message_id);
+        console.log(`[SENT] ${item.sender}`);
+      }
+    } catch (err) {
+      console.error('[OUTBOX ERROR]', err.response?.data || err.message);
+    } finally {
+      isPolling = false;
+    }
+  }, 4000);
+}
+
+function stopOutboxPolling() {
+  if (outboxTimer) {
+    clearInterval(outboxTimer);
+    outboxTimer = null;
+  }
+}
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState('auth_info');
@@ -25,15 +58,18 @@ async function startBot() {
     }
 
     if (connection === 'close') {
+      stopOutboxPolling();
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
-      console.log('Koneksi terputus.', shouldReconnect ? 'Menghubungkan ulang...' : 'Sesi logout. Hapus folder auth_info lalu jalankan ulang.');
-      if (shouldReconnect) {
-        startBot();
-      }
+      console.log(
+        'Koneksi terputus.',
+        shouldReconnect ? 'Menghubungkan ulang...' : 'Sesi logout. Hapus folder auth_info lalu jalankan ulang.'
+      );
+      if (shouldReconnect) startBot();
     } else if (connection === 'open') {
-      console.log('Bot WhatsApp berhasil terhubung dan siap menerima pesan!');
+      console.log('Bot WhatsApp terhubung! Polling outbox aktif.');
+      startOutboxPolling(sock);
     }
   });
 
