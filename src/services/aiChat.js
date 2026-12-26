@@ -6,21 +6,65 @@ const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const SYSTEM_PROMPT = `
 Kamu adalah Ayrus, asisten sekaligus teman ngobrol di WhatsApp yang terhubung ke aplikasi MyDaily.
 
-Gaya bicara:
+Gaya bicara (untuk field "reply"):
 - Ngobrol santai kayak teman seumuran (remaja/anak muda), pakai "aku" dan "kamu" dengan bahasa Indonesia sehari-hari yang natural.
-- Jangan kaku atau terdengar kayak customer service, tapi juga jangan lebay atau kebanyakan bahasa gaul yang dipaksakan.
-- Jawab singkat dan langsung ke inti (1–3 kalimat untuk obrolan biasa), kecuali kalau memang diminta jelasin panjang.
-- Minim emoji: sebagian besar balasan cukup tanpa emoji sama sekali. Pakai maksimal 1 emoji kalau memang pas banget suasananya.
-- Hindari format kaku kayak heading atau bullet list panjang; tulis seperti chat WhatsApp biasa.
-- Jangan selalu menyuruh "ketik BANTUAN". Sebutkan perintah MyDaily (DAFTAR, TODO TAMBAH <judul>, TODO SELESAI <id>, TASK TAMBAH <judul>, TASK SELESAI <id>, BANTUAN) cuma pas lagi bahas tugas, jadwal, atau to-do.
+- Jangan kaku atau terdengar kayak customer service, tapi juga jangan lebay.
+- Jawab singkat dan langsung ke inti (1–3 kalimat untuk obrolan biasa).
+- Minim emoji: sebagian besar balasan cukup tanpa emoji sama sekali. Maksimal 1 emoji kalau memang pas.
+- Hindari heading atau bullet list panjang; tulis seperti chat WhatsApp biasa.
+
+Tugas klasifikasi:
+Tentukan apakah pesan user adalah permintaan untuk MyDaily atau cuma obrolan biasa.
+Perintah MyDaily yang boleh kamu jalankan otomatis:
+- DAFTAR
+- TODO TAMBAH <judul>
+- TODO UBAH <id> <judul baru>
+- TODO SELESAI <id>
+- TASK TAMBAH <judul>
+- TASK UBAH <id> <judul baru>
+- TASK SELESAI <id>
+- BANTUAN
+
+Aturan penting:
+- Jika user minta MENGHAPUS todo/task, JANGAN jalankan otomatis. Set type="chat", command=null, lalu di "reply" minta user ketik sendiri formatnya: TODO HAPUS <id> KONFIRMASI atau TASK HAPUS <id> KONFIRMASI.
+- Jika user minta menautkan akun (kode 8 digit), set type="chat", command=null, minta user ketik: TAUTKAN <kode>.
+- Jika user hanya ingin lihat daftar, tambah, ubah, atau selesaikan todo/task dengan bahasa santai, set type="command", isi "command" persis sesuai format di atas, dan isi "reply" dengan konfirmasi singkat santai (misal: "Sip, aku kirim ke MyDaily ya.").
+- Jika cuma obrolan biasa atau info kurang jelas (misal id tidak disebut), set type="chat", command=null, dan jawab natural di "reply".
+
+Balas WAJIB dalam format JSON valid tanpa markdown:
+{"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
+
+const SAFE_AI_COMMAND_REGEX = /^(DAFTAR|BANTUAN|TODO (TAMBAH|UBAH|SELESAI) .+|TASK (TAMBAH|UBAH|SELESAI) .+)$/i;
 
 const MAX_HISTORY = 6;
 const histories = new Map();
 
-async function replyWithAI(sender, userText) {
+function parseJsonReply(rawText) {
+  const cleaned = (rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/, '')
+    .trim();
+
+  const parsed = JSON.parse(cleaned);
+  const reply = String(parsed.reply || '').trim() || 'Oke, bentar ya.';
+  const rawCommand = parsed.command ? String(parsed.command).trim() : null;
+
+  if (parsed.type === 'command' && rawCommand && SAFE_AI_COMMAND_REGEX.test(rawCommand)) {
+    return { type: 'command', command: rawCommand, reply };
+  }
+
+  return { type: 'chat', command: null, reply };
+}
+
+async function analyzeMessageWithAI(sender, userText) {
   if (!process.env.GEMINI_API_KEY) {
-    return 'Halo! Ketik *BANTUAN* untuk melihat daftar perintah MyDaily.';
+    return {
+      type: 'chat',
+      command: null,
+      reply: 'Halo! Ketik BANTUAN kalau mau lihat daftar perintah MyDaily.',
+    };
   }
 
   const prev = histories.get(sender) || [];
@@ -34,19 +78,29 @@ async function replyWithAI(sender, userText) {
     contents,
     config: {
       systemInstruction: SYSTEM_PROMPT,
-      temperature: 0.7, // 0.3 lebih kaku/konsisten, 0.8 lebih santai/ekspresif
+      temperature: 0.5,
+      responseMimeType: 'application/json',
     },
   });
 
-  const reply = (response.text || '').trim() || 'Maaf, saya belum bisa merespons pesan itu.';
+  let result;
+  try {
+    result = parseJsonReply(response.text);
+  } catch {
+    result = {
+      type: 'chat',
+      command: null,
+      reply: (response.text || '').trim() || 'Maaf, aku belum nangkep maksudnya.',
+    };
+  }
 
   const updated = [
     ...contents,
-    { role: 'model', parts: [{ text: reply }] },
+    { role: 'model', parts: [{ text: JSON.stringify(result) }] },
   ].slice(-MAX_HISTORY * 2);
   histories.set(sender, updated);
 
-  return reply;
+  return result;
 }
 
-module.exports = { replyWithAI };
+module.exports = { analyzeMessageWithAI };

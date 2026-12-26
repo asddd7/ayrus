@@ -1,5 +1,5 @@
 const { sendInboundToWorker } = require('../services/laravelApi');
-const { replyWithAI } = require('../services/aiChat');
+const { analyzeMessageWithAI } = require('../services/aiChat');
 
 const MYDAILY_COMMAND_REGEX = /^(TAUTKAN|LINK|BANTUAN|HELP|DAFTAR|TODO|TASK)(\s|$)/i;
 
@@ -34,6 +34,7 @@ async function handleIncomingMessage(sock, msg) {
   const messageId = msg.key.id || `${sender}-${Date.now()}`;
 
   try {
+    // 1. Perintah resmi langsung ke Cloudflare D1 -> MyDaily
     if (isMyDailyCommand(text)) {
       await sendInboundToWorker({
         messageId,
@@ -45,13 +46,26 @@ async function handleIncomingMessage(sock, msg) {
       return;
     }
 
-    const aiReply = await replyWithAI(sender, text);
-    await sock.sendMessage(jid, { text: aiReply });
-    console.log(`[AI REPLY] ${sender}: ${text}`);
+    // 2. Chat biasa / bahasa natural -> dianalisis AI
+    const result = await analyzeMessageWithAI(sender, text);
+
+    if (result.type === 'command' && result.command) {
+      await sendInboundToWorker({
+        messageId,
+        sender,
+        jid,
+        text: result.command,
+      });
+      console.log(`[AI -> MYDAILY] ${sender}: "${text}" => "${result.command}"`);
+    } else {
+      console.log(`[AI CHAT] ${sender}: ${text}`);
+    }
+
+    await sock.sendMessage(jid, { text: result.reply });
   } catch (err) {
     console.error(`[ERROR] ${sender}:`, err.response?.data || err.message);
     await sock.sendMessage(jid, {
-      text: 'Maaf, sedang ada kendala saat memproses pesan kamu.',
+      text: 'Maaf, lagi ada kendala pas proses pesan kamu.',
     });
   }
 }
