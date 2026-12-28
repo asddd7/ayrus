@@ -47,6 +47,9 @@ function startOutboxPolling(sock) {
       const items = await fetchOutboxFromWorker();
       for (const item of items) {
         if (!item.jid || !item.reply_text) continue;
+        if (!msg.jid || msg.jid.startsWith('cloud:') || !msg.jid.includes('@')) {
+          continue;
+        }
         await sock.sendMessage(item.jid, { text: item.reply_text });
         await ackOutboxMessage(item.message_id);
         console.log(`[SENT] ${item.sender}`);
