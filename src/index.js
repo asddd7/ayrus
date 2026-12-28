@@ -46,14 +46,13 @@ function startOutboxPolling(sock) {
     try {
       const items = await fetchOutboxFromWorker();
       for (const item of items) {
-        if (!item.jid || !item.reply_text) continue;
-        if (!msg.jid || msg.jid.startsWith('cloud:') || !msg.jid.includes('@')) {
-          continue;
-        }
-        await sock.sendMessage(item.jid, { text: item.reply_text });
-        await ackOutboxMessage(item.message_id);
-        console.log(`[SENT] ${item.sender}`);
-      }
+              if (!item.jid || !item.reply_text || item.jid.startsWith('cloud:') || !item.jid.includes('@')) {
+                continue;
+              }
+              await sock.sendMessage(item.jid, { text: item.reply_text });
+              await ackOutboxMessage(item.message_id);
+              console.log(`[SENT] ${item.sender}`);
+            }
     } catch (err) {
       console.error('[OUTBOX ERROR]', err.response?.data || err.message);
     } finally {
