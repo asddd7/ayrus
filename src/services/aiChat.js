@@ -41,6 +41,9 @@ Ubah permintaan santai user menjadi perintah MyDaily (huruf kecil saja):
 - money ringkasan [YYYY-MM]
 - money riwayat [YYYY-MM]
 - money tambah <income|expense> <cash|online> <nominal angka polos> <kategori> | <catatan opsional>
+- kalender [YYYY-MM]
+- kalender tambah <YYYY-MM-DD> <judul> | <catatan opsional>
+- kalender selesai <id>
 - bantuan
 
 Padanan bahasa sehari-hari:
@@ -51,6 +54,9 @@ Padanan bahasa sehari-hari:
 - "dapet duit", "gajian", "transfer masuk", "top up" -> money tambah income ...
 - "saldo berapa", "pengeluaran bulan ini" -> money ringkasan
 - "riwayat transaksi", "duit keluar buat apa aja" -> money riwayat
+- "ada agenda apa bulan ini", "cek kalender januari" -> kalender [YYYY-MM]
+- "tandai tanggal 5 meeting", "masukin jadwal besok ada rapat" -> kalender tambah <YYYY-MM-DD> <judul> | <catatan opsional>
+- "agenda kalender 3 udah kelar" -> kalender selesai 3
 - "bisa ngapain aja", "cara pakai" -> bantuan
 
 Aturan penting:
@@ -65,7 +71,7 @@ Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
 
-const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+)$/i;
+const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
 
 function parseJsonReply(rawText) {
   const cleaned = (rawText || '')
