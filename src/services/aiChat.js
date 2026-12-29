@@ -35,7 +35,9 @@ Ubah permintaan santai user menjadi perintah MyDaily (huruf kecil saja):
 - todo tambah <judul>
 - todo ubah <id> <judul baru>
 - todo selesai <id>
-- task tambah [YYYY-MM-DD] <judul>
+- task tambah [YYYY-MM-DD] [HH:MM] [once|daily|weekly] <judul>
+- task notif <id> [YYYY-MM-DD] <HH:MM> [once|daily|weekly]
+- task notif <id> mati
 - task ubah <id> <judul baru>
 - task selesai <id>
 - money ringkasan [YYYY-MM]
@@ -66,12 +68,13 @@ Aturan penting:
 - Jika user minta MENGHAPUS todo/task/transaksi, JANGAN jalankan otomatis. Set type="chat", command=null, lalu minta user ketik konfirmasi huruf kecil saja: todo hapus <id> konfirmasi / task hapus <id> konfirmasi / money hapus <id> konfirmasi.
 - Jika user minta menautkan akun (kode 8 digit), set type="chat", command=null, minta user ketik: tautkan <kode>.
 - Jika info kurang jelas (misal id tidak disebut) atau cuma obrolan biasa, set type="chat", command=null, dan jawab natural di "reply".
+- Jika user menyebut jam pengingat untuk task (misal "di 15.45", "jam 16:00", "ingetin jam 8 malam"), wajib sertakan format HH:MM (24 jam) setelah tanggal pada perintah task tambah. Jika ada pengulangan (tiap hari/tiap minggu), tambahkan daily/weekly setelah HH:MM.
 
 Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
 
-const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
+const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
 
 function parseJsonReply(rawText) {
   const cleaned = (rawText || '')
