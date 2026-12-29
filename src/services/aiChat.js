@@ -1,4 +1,6 @@
 const { GoogleGenAI } = require('@google/genai');
+const { getHistory, appendMessage, clearHistory } = require('./chatMemory');
+
 function getTodayWIBInfo() {
   const now = new Date();
   const dateStr = new Intl.DateTimeFormat('en-CA', {
@@ -62,10 +64,8 @@ Aturan penting:
 Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
-const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+)$/i;
 
-const MAX_HISTORY = 6;
-const histories = new Map();
+const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+)$/i;
 
 function parseJsonReply(rawText) {
   const cleaned = (rawText || '')
@@ -95,7 +95,7 @@ async function analyzeMessageWithAI(sender, userText) {
     };
   }
 
-  const prev = histories.get(sender) || [];
+  const prev = getHistory(sender);
   const contents = [
     ...prev,
     { role: 'user', parts: [{ text: userText }] },
@@ -122,13 +122,10 @@ async function analyzeMessageWithAI(sender, userText) {
     };
   }
 
-  const updated = [
-    ...contents,
-    { role: 'model', parts: [{ text: JSON.stringify(result) }] },
-  ].slice(-MAX_HISTORY * 2);
-  histories.set(sender, updated);
+  appendMessage(sender, 'user', userText);
+  appendMessage(sender, 'model', JSON.stringify(result));
 
   return result;
 }
 
-module.exports = { analyzeMessageWithAI };
+module.exports = { analyzeMessageWithAI, clearChatMemory: clearHistory };
