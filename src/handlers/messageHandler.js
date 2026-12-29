@@ -33,6 +33,14 @@ async function handleIncomingMessage(sock, msg) {
   const sender = normalizeSender(jid);
   const messageId = msg.key.id || `${sender}-${Date.now()}`;
 
+  // 0. Reset memori obrolan AI
+      if (/^(\/reset|reset chat)$/i.test(text)) {
+        clearChatMemory(sender);
+        await sock.sendMessage(jid, { text: 'Sip, memori obrolan kita udah aku reset.' });
+        console.log(`[RESET MEMORY] ${sender}`);
+        return;
+      }
+
   try {
     // 1. Perintah resmi langsung ke Cloudflare D1 -> MyDaily
     if (isMyDailyCommand(text)) {
