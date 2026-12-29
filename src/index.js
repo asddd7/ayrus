@@ -58,7 +58,7 @@ function startOutboxPolling(sock) {
     } finally {
       isPolling = false;
     }
-  }, 4000);
+  }, 3000);
 }
 
 function stopOutboxPolling() {
