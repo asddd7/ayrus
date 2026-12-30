@@ -1,7 +1,7 @@
 const { sendInboundToWorker } = require('../services/laravelApi');
 const { analyzeMessageWithAI, clearChatMemory } = require('../services/aiChat');
 
-const MYDAILY_COMMAND_REGEX = /^(TAUTKAN|LINK|BANTUAN|HELP|DAFTAR|TODO|TASK|MONEY|KALENDER)(\s|$)/i;
+const MYDAILY_COMMAND_REGEX = /^(TAUTKAN|LINK|BANTUAN|HELP|DAFTAR|TODO|TASK|MONEY|KALENDER|GAME)(\s|$)/i;
 
 function extractText(msg) {
   return (
