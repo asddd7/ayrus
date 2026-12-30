@@ -46,6 +46,9 @@ Ubah permintaan santai user menjadi perintah MyDaily (huruf kecil saja):
 - kalender [YYYY-MM]
 - kalender tambah <YYYY-MM-DD> <judul> | <catatan opsional>
 - kalender selesai <id>
+- game
+- game selesai <arknights|endfield|starrail|silver-palace> <daily|weekly>
+- game batal <arknights|endfield|starrail|silver-palace> <daily|weekly>
 - bantuan
 
 Padanan bahasa sehari-hari:
@@ -59,6 +62,10 @@ Padanan bahasa sehari-hari:
 - "ada agenda apa bulan ini", "cek kalender januari" -> kalender [YYYY-MM]
 - "tandai tanggal 5 meeting", "masukin jadwal besok ada rapat" -> kalender tambah <YYYY-MM-DD> <judul> | <catatan opsional>
 - "agenda kalender 3 udah kelar" -> kalender selesai 3
+- "cek daily game", "misi game hari ini", "udah kelar belum game" -> game
+- "daily hsr udah kelar", "selesai harian star rail" -> game selesai starrail daily
+- "weekly arknights kelar", "mingguan ak beres" -> game selesai arknights weekly
+- "batalin daily endfield" -> game batal endfield daily
 - "bisa ngapain aja", "cara pakai" -> bantuan
 
 Aturan penting:
@@ -74,7 +81,7 @@ Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
 
-const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
+const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|game|game (selesai|batal) (arknights|endfield|starrail|silver-palace) (daily|weekly)|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
 
 function parseJsonReply(rawText) {
   const cleaned = (rawText || '')
