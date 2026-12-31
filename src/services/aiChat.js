@@ -49,6 +49,8 @@ Ubah permintaan santai user menjadi perintah MyDaily (huruf kecil saja):
 - game
 - game selesai <arknights|endfield|starrail|silver-palace> <daily|weekly>
 - game batal <arknights|endfield|starrail|silver-palace> <daily|weekly>
+- game selesai semua daily
+- game selesai semua weekly
 - bantuan
 
 Padanan bahasa sehari-hari:
@@ -66,6 +68,8 @@ Padanan bahasa sehari-hari:
 - "daily hsr udah kelar", "selesai harian star rail" -> game selesai starrail daily
 - "weekly arknights kelar", "mingguan ak beres" -> game selesai arknights weekly
 - "batalin daily endfield" -> game batal endfield daily
+- "semua daily udah kelar", "all done daily game", "beres semua harian" -> game selesai semua daily
+- "semua weekly udah kelar", "all done weekly game", "beres semua mingguan" -> game selesai semua weekly
 - "bisa ngapain aja", "cara pakai" -> bantuan
 
 Aturan penting:
@@ -81,7 +85,7 @@ Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
 
-const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|game|game (selesai|batal) (arknights|endfield|starrail|silver-palace) (daily|weekly)|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
+const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|game|game (selesai|batal) (semua|arknights|endfield|starrail|silver-palace) (daily|weekly)|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
 
 function parseJsonReply(rawText) {
   const cleaned = (rawText || '')
