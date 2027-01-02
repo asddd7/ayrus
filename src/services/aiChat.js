@@ -47,8 +47,8 @@ Ubah permintaan santai user menjadi perintah MyDaily (huruf kecil saja):
 - kalender tambah <YYYY-MM-DD> <judul> | <catatan opsional>
 - kalender selesai <id>
 - game
-- game selesai <arknights|endfield|starrail|silver-palace> <daily|weekly>
-- game batal <arknights|endfield|starrail|silver-palace> <daily|weekly>
+- game selesai <arknights|endfield|starrail|silver-palace|fgo-na> <daily|weekly>
+- game batal <arknights|endfield|starrail|silver-palace|fgo-na> <daily|weekly>
 - game selesai semua daily
 - game selesai semua weekly
 - bantuan
@@ -85,7 +85,7 @@ Balas WAJIB dalam format JSON valid tanpa markdown:
 {"type":"command"|"chat","command":string|null,"reply":string}
 `.trim();
 
-const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|game|game (selesai|batal) (semua|arknights|endfield|starrail|silver-palace) (daily|weekly)|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
+const SAFE_AI_COMMAND_REGEX = /^(daftar|bantuan|game|game (selesai|batal) (semua|arknights|endfield|starrail|silver-palace|fgo-na) (daily|weekly)|todo (tambah|ubah|selesai) .+|task (tambah|ubah|selesai|notif) .+|money( ringkasan| riwayat)?( \d{4}-\d{2})?|money tambah (income|expense) (cash|online) \d+(\.\d{1,2})?( \d{4}-\d{2}-\d{2})? .+|kalender( \d{4}-\d{2})?|kalender tambah \d{4}-\d{2}-\d{2} .+|kalender selesai \d+)$/i;
 
 function parseJsonReply(rawText) {
   const cleaned = (rawText || '')
